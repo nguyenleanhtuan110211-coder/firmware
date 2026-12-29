@@ -1,7 +1,7 @@
 
 name: Build My ESP32-S3 Bruce
 
-on:
+on :
   workflow_dispatch:
 
 jobs:
