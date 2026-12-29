@@ -1,1 +1,52 @@
 
+name: Build My ESP32-S3 Bruce
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PlatformIO and esptool
+        run: pip install -U platformio "esptool==4.8.1"
+
+      - name: Build Firmware
+        run: pio run -e esp32-s3-n16r8-st7789v
+
+      - name: Merge Binaries
+        run: |
+          BUILD_DIR=".pio/build/esp32-s3-n16r8-st7789v"
+          BOOT_APP0=$(find ~/.platformio/packages/ -name "boot_app0.bin" 2>/dev/null | head -n 1)
+          if [ -n "$BOOT_APP0" ]; then
+            python -m esptool --chip esp32s3 merge_bin -o Bruce-S3-154-merged.bin \
+              --flash_mode dio --flash_freq 80m --flash_size 16MB \
+              0x0 "$BUILD_DIR/bootloader.bin" \
+              0x8000 "$BUILD_DIR/partitions.bin" \
+              0xe000 "$BOOT_APP0" \
+              0x10000 "$BUILD_DIR/firmware.bin"
+          else
+            python -m esptool --chip esp32s3 merge_bin -o Bruce-S3-154-merged.bin \
+              --flash_mode dio --flash_freq 80m --flash_size 16MB \
+              0x0 "$BUILD_DIR/bootloader.bin" \
+              0x8000 "$BUILD_DIR/partitions.bin" \
+              0x10000 "$BUILD_DIR/firmware.bin"
+          fi
+
+      - name: Upload Firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bruce-ESP32-S3-154-Firmware
+          path: |
+            Bruce-S3-154-merged.bin
+            .pio/build/esp32-s3-n16r8-st7789v/firmware.bin
