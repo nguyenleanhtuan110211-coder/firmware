@@ -1,8 +1,13 @@
-
 name: Build My ESP32-S3 Bruce
 
-on :
+on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'boards/esp32-s3-n16r8-st7789v/**'
+      - '.github/workflows/build_my_s3.yml'
 
 jobs:
   build:
@@ -27,17 +32,17 @@ jobs:
       - name: Merge Binaries
         run: |
           BUILD_DIR=".pio/build/esp32-s3-n16r8-st7789v"
-          BOOT_APP0=$(find ~/.platformio/packages/ -name "boot_app0.bin" 2>/dev/null | head -n 1)
+          BOOT_APP0=$(find ~/.platformio/packages/ -name "boot_app0.bin" 2>/dev/null | head -n 1 || true)
           if [ -n "$BOOT_APP0" ]; then
             python -m esptool --chip esp32s3 merge_bin -o Bruce-S3-154-merged.bin \
-              --flash_mode dio --flash_freq 80m --flash_size 16MB \
+              --flash_mode keep --flash_freq 80m --flash_size 16MB \
               0x0 "$BUILD_DIR/bootloader.bin" \
               0x8000 "$BUILD_DIR/partitions.bin" \
               0xe000 "$BOOT_APP0" \
               0x10000 "$BUILD_DIR/firmware.bin"
           else
             python -m esptool --chip esp32s3 merge_bin -o Bruce-S3-154-merged.bin \
-              --flash_mode dio --flash_freq 80m --flash_size 16MB \
+              --flash_mode keep --flash_freq 80m --flash_size 16MB \
               0x0 "$BUILD_DIR/bootloader.bin" \
               0x8000 "$BUILD_DIR/partitions.bin" \
               0x10000 "$BUILD_DIR/firmware.bin"
