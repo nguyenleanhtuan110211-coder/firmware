@@ -40,7 +40,6 @@ void InputHandler(void) {
     static unsigned long selDownTime = 0;
     static bool selHandled = false;
 
-    // Nút OK: bấm thả nhanh = Chọn (SelPress), nhấn giữ >= 0.6s = LongPress
     if (digitalRead(BTN_SEL) == LOW) {
         if (selDownTime == 0) {
             selDownTime = millis();
@@ -61,7 +60,6 @@ void InputHandler(void) {
         return;
     }
 
-    // Chống dội phím cho 3 nút điều hướng còn lại
     if (millis() - lastPress < 180) return;
 
     if (digitalRead(BTN_PREV) == LOW) {
