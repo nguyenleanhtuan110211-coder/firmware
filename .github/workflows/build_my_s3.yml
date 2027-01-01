@@ -26,6 +26,21 @@ jobs:
       - name: Install PlatformIO and esptool
         run: pip install -U platformio "esptool==4.8.1"
 
+      - name: Install Libraries and Patch ESP8266SAM
+        run: |
+          pio pkg install -e esp32-s3-n16r8-st7789v
+          RENDER_C=".pio/libdeps/esp32-s3-n16r8-st7789v/ESP8266SAM/src/render.c"
+          if [ -f "$RENDER_C" ] && grep -q "sam_yield" "$RENDER_C" && ! grep -qE "void[[:space:]]+sam_yield[[:space:]]*\(" "$RENDER_C"; then
+            if grep -rqE "(void|int)[[:space:]]+sam_yield[[:space:]]*\(" .pio/libdeps/esp32-s3-n16r8-st7789v/ESP8266SAM/src/ src/ include/ --exclude="render.c" 2>/dev/null; then
+              DECL="extern void sam_yield(void);"
+              echo "Adding extern declaration for sam_yield"
+            else
+              DECL="void __attribute__((weak)) sam_yield(void) {}"
+              echo "Adding weak stub for sam_yield"
+            fi
+            printf '%s\n' "$DECL" | cat - "$RENDER_C" > "$RENDER_C.tmp" && mv "$RENDER_C.tmp" "$RENDER_C"
+          fi
+
       - name: Build Firmware
         run: pio run -e esp32-s3-n16r8-st7789v
 
